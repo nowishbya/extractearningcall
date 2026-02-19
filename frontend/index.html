@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Earnings Call Processor</title>
+  <meta name="description"
+    content="Clean messy earnings call transcripts, verify verbatim accuracy, and export to PDF." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="logo-icon-sm">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14,2 14,8 20,8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <polyline points="10,9 9,9 8,9"></polyline>
+            </svg>
+          </div>
+          <span>Library</span>
+        </div>
+        <button id="btn-new-transcript" class="btn-sidebar-new" title="New Transcript">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+      <div id="transcript-list" class="transcript-list">
+        <!-- Transcript items will be injected here -->
+        <div class="transcript-list-loading">Loading...</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+          <div class="logo">
+            <div class="logo-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14,2 14,8 20,8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+                <polyline points="10,9 9,9 8,9" />
+              </svg>
+            </div>
+            <h1>Earnings Call Processor</h1>
+          </div>
+          <p class="tagline">Clean · Verify · Export · Translate</p>
+          <button onclick="window.clearAndReload()" class="btn-reset" title="Clear data and start over">
+            🔄 New Transcript
+          </button>
+        </header>
+
+        <!-- Progress Steps -->
+        <div class="stepper">
+          <div class="step active" data-step="1">
+            <div class="step-number">1</div>
+            <span>Paste Text</span>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step" data-step="2">
+            <div class="step-number">2</div>
+            <span>Review & Verify</span>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step" data-step="3">
+            <div class="step-number">3</div>
+            <span>Export PDF</span>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step" data-step="4">
+            <div class="step-number">4</div>
+            <span>Translate</span>
+          </div>
+        </div>
+
+        <!-- Step 1: Input -->
+        <section id="step-1" class="step-section active">
+          <div class="card glass">
+            <h2>Paste Your Earnings Call Text</h2>
+            <p class="card-subtitle">Paste the messy transcript below. We'll extract only the conversation parts —
+              verbatim,
+              no changes.</p>
+            <textarea id="raw-input" placeholder="Paste your earnings call transcript here...
+
+Example:
+REFINITIV STREETEVENTS
+EDITED TRANSCRIPT
+Q4 2024 Amazon.com Inc Earnings Call
+
+Andy Jassy, CEO, Amazon: Thanks, Dave. We're reporting $213.4 billion in revenue, up 12% year-over-year..."></textarea>
+            <div class="card-actions">
+              <div class="ai-toggle-group">
+                <label class="toggle-switch" title="Use AI (Gemini) for smarter extraction that handles any format">
+                  <input type="checkbox" id="ai-extract-toggle">
+                  <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">AI Extract ✨</span>
+              </div>
+              <button id="btn-extract" class="btn btn-primary" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="4,7 4,4 20,4 20,7" />
+                  <line x1="9" y1="20" x2="15" y2="20" />
+                  <line x1="12" y1="4" x2="12" y2="20" />
+                </svg>
+                Extract Conversation
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 2: Review & Diff -->
+        <section id="step-2" class="step-section">
+          <div class="verification-bar" id="verification-bar">
+            <div class="verify-icon" id="verify-icon">✅</div>
+            <div class="verify-text">
+              <strong id="verify-title">100% Verbatim Match</strong>
+              <span id="verify-subtitle">Every line exists exactly in the original text</span>
+            </div>
+            <div class="verify-stats" id="verify-stats"></div>
+          </div>
+
+          <div class="diff-container">
+            <!-- Left: Original with highlights -->
+            <div class="diff-panel">
+              <div class="panel-header">
+                <h3>Original Text</h3>
+                <div class="legend">
+                  <span class="legend-item kept">● Kept</span>
+                  <span class="legend-item removed">● Removed</span>
+                </div>
+              </div>
+              <div class="diff-content" id="diff-original"></div>
+            </div>
+
+            <!-- Right: Cleaned preview -->
+            <div class="diff-panel">
+              <div class="panel-header">
+                <h3>Cleaned Conversation</h3>
+                <div class="legend">
+                  <span class="legend-item speaker">● Speaker</span>
+                  <span class="legend-item dialogue">● Dialogue</span>
+                </div>
+              </div>
+              <div class="diff-content" id="diff-cleaned"></div>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <button id="btn-back-1" class="btn btn-ghost">← Back</button>
+            <div style="flex:1"></div>
+            <button id="btn-explain-qa" class="btn btn-secondary"
+              style="margin-right:10px; border-color: var(--accent-purple); color: var(--accent-purple);">
+              🎓 Explain Q&A (ELI18)
+            </button>
+            <button id="btn-to-translate-shortcut" class="btn btn-secondary" style="margin-right:10px;">
+              🌏 Translate Only
+            </button>
+            <button id="btn-to-export" class="btn btn-primary">
+              Continue to Export →
+            </button>
+          </div>
+
+          <!-- Q&A Explainer Section -->
+          <div id="qa-container" class="qa-section" style="display:none;">
+            <div class="qa-card">
+              <div class="qa-header">
+                <h3>🎓 Q&A Explained (ELI18)</h3>
+                <button id="btn-close-qa" class="btn btn-ghost" style="padding: 4px 8px;">✕ Close</button>
+              </div>
+              <div id="qa-loading" class="qa-loading" style="display:none;">
+                <div class="spinner"></div>
+                <p>Analyzing financial jargon... 🧠</p>
+              </div>
+              <div id="qa-result" class="qa-content markdown-body" style="display:none;">
+                <!-- Content injected here -->
+              </div>
+              <div id="qa-error" class="vocab-result-error" style="display:none;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 3: Export -->
+        <section id="step-3" class="step-section">
+          <!-- Preview -->
+          <div class="card glass preview-card">
+            <h2>Transcript Preview</h2>
+            <p class="card-subtitle">This is how your formatted transcript will look in the PDF.</p>
+            <div class="preview-container" id="preview-container">
+              <div class="preview-loading">Loading preview...</div>
+            </div>
+          </div>
+
+          <!-- Export controls -->
+          <div class="card glass export-card">
+            <h2>Export as PDF</h2>
+            <div class="export-form">
+              <div class="form-group">
+                <label for="company-name">Company / Title</label>
+                <input type="text" id="company-name" placeholder="e.g. Amazon Q4 2024 Earnings Call" />
+              </div>
+              <div class="form-group">
+                <label for="call-date">Date (optional)</label>
+                <input type="text" id="call-date" placeholder="e.g. February 6, 2025" />
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <button id="btn-back-2" class="btn btn-ghost">
+                ← Back
+              </button>
+              <button id="btn-download" class="btn btn-primary btn-download">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7,10 12,15 17,10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download PDF
+              </button>
+              <button id="btn-to-translate" class="btn btn-primary">
+                Translate to Thai →
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 4: Translate & Compare -->
+        <section id="step-4" class="step-section">
+          <div class="card glass">
+            <h2>🌏 Translate to Thai</h2>
+            <p class="card-subtitle">Translate the cleaned transcript using Google Gemini AI. Compare English and Thai
+              side
+              by side.</p>
+
+            <div class="translate-controls">
+              <button id="btn-translate" class="btn btn-primary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 8l6 6" />
+                  <path d="M4 14l6-6 2-3" />
+                  <path d="M2 5h12" />
+                  <path d="M7 2h1" />
+                  <path d="M22 22l-5-10-5 10" />
+                  <path d="M14 18h6" />
+                </svg>
+                Translate with Gemini
+              </button>
+              <span id="translate-status" class="translate-status"></span>
+            </div>
+          </div>
+
+          <!-- Comparison View -->
+          <div id="compare-container" class="compare-container" style="display:none;">
+            <div class="compare-header">
+              <div class="compare-col-header">🇺🇸 English</div>
+              <div class="compare-col-header">🇹🇭 Thai
+                <button id="btn-play-all" class="btn btn-sm btn-audio" title="Play all Thai audio">
+                  🔊 Play All
+                </button>
+              </div>
+            </div>
+            <div id="compare-blocks" class="compare-blocks"></div>
+          </div>
+
+          <!-- Audio Player (hidden, reused) -->
+          <audio id="audio-player" style="display:none;"></audio>
+
+          <div class="card-actions" style="margin-top:20px;">
+            <button id="btn-back-3" class="btn btn-ghost">
+              ← Back to Export
+            </button>
+          </div>
+        </section>
+
+
+
+        <!-- Loading overlay -->
+        <div class="loading-overlay" id="loading">
+          <div class="spinner"></div>
+          <p>Processing transcript...</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Vocab Explainer Panel -->
+  <button id="vocab-toggle-btn" class="vocab-toggle-btn" title="Vocab Explainer">📖</button>
+  <div id="vocab-panel" class="vocab-panel">
+    <div class="vocab-panel-header">
+      <h3>📖 Vocab Explainer</h3>
+      <button id="vocab-panel-close" class="vocab-panel-close">&times;</button>
+    </div>
+
+    <!-- Input Section -->
+    <div class="vocab-input-group">
+      <input type="text" id="vocab-input" class="vocab-input" placeholder="Type a word or term..." autocomplete="off">
+      <button id="vocab-explain-btn" class="btn btn-primary vocab-explain-btn" disabled>Explain ✨</button>
+    </div>
+
+    <!-- Result Section -->
+    <div id="vocab-result" class="vocab-result" style="display:none;">
+      <div class="vocab-result-term" id="vocab-result-term"></div>
+      <div class="vocab-result-loading" id="vocab-result-loading">Thinking... 🤔</div>
+      <div class="vocab-result-content" id="vocab-result-content" style="display:none;">
+        <div class="vocab-result-en" id="vocab-result-en"></div>
+        <div class="vocab-result-th" id="vocab-result-th"></div>
+      </div>
+      <div class="vocab-result-error" id="vocab-result-error" style="display:none;"></div>
+      <button id="vocab-save-btn" class="vocab-save-btn" style="display:none;">💾 Save to My Vocab</button>
+    </div>
+
+    <!-- Saved Vocab List -->
+    <div class="vocab-saved-section">
+      <div class="vocab-saved-header">
+        <h4>📚 My Saved Vocab</h4>
+        <span class="vocab-saved-count" id="vocab-saved-count">0</span>
+      </div>
+      <div id="vocab-saved-list" class="vocab-saved-list">
+        <div class="vocab-saved-empty">No saved words yet. Explain a term and click 💾 Save.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawing Canvas Overlay -->
+  <canvas id="draw-canvas" class="draw-canvas"></canvas>
+
+  <!-- Drawing Toolbar -->
+  <div id="draw-toolbar" class="draw-toolbar">
+    <button class="draw-btn" data-mode="pen" title="Pen (Blue)">🖊️</button>
+    <button class="draw-btn" data-mode="highlighter" title="Highlighter (Yellow)">🔆</button>
+    <button class="draw-btn" data-mode="eraser" title="Eraser">🧹</button>
+    <div class="draw-divider"></div>
+    <button class="draw-btn" data-action="clear" title="Clear All">❌</button>
+  </div>
+
+  <!-- Text Highlight Popover -->
+  <div id="highlight-popover" class="highlight-popover">
+    <button id="btn-text-highlight" class="popover-btn" title="Highlight Selection">
+      🔆 Highlight
+    </button>
+  </div>
+
+  <script type="module" src="/main.js"></script>
+</body>
+
+</html>

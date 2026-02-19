@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.pyc
+test_extract.py
+temp_audio/
+*.mp3
